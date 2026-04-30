@@ -1,0 +1,29 @@
+@use "variables" as *;
+
+// CityPulse — SCSS Main Styles
+// Дополнительный слой стилей поверх Tailwind
+
+body {
+  font-family: $font-body;
+  color: $text;
+  background: $bg;
+}
+
+.modal-overlay {
+  @include flex-center;
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.4);
+  z-index: 60;
+}
+
+.event-card-scss {
+  @include card-hover;
+  border-radius: $radius-xl;
+  overflow: hidden;
+  border: 1px solid $border;
+}
+
+.hero-gradient {
+  background: linear-gradient(135deg, $purple 0%, $purple-dark 50%, darken($purple-dark, 10%) 100%);
+}

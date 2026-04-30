@@ -1,0 +1,78 @@
+// CityPulse — SCSS Variables & Mixins
+// Демонстрация CSS-препроцессора для отчёта
+
+// ── Colors ──
+$purple: #9333ea;
+$purple-light: #f3e8ff;
+$purple-dark: #7e22ce;
+$orange: #f97316;
+$orange-light: #fff7ed;
+$bg: #ffffff;
+$bg-soft: #fafafa;
+$text: #18181b;
+$muted: #71717a;
+$border: #e4e4e7;
+
+// ── Typography ──
+$font-body: 'DM Sans', system-ui, sans-serif;
+$font-display: 'Outfit', system-ui, sans-serif;
+
+// ── Radii ──
+$radius-sm: 8px;
+$radius-md: 12px;
+$radius-lg: 16px;
+$radius-xl: 20px;
+$radius-pill: 100px;
+
+// ── Shadows ──
+$shadow-sm: 0 1px 3px rgba(0,0,0,.06);
+$shadow-md: 0 4px 16px rgba(0,0,0,.08);
+$shadow-lg: 0 20px 40px rgba(0,0,0,.1);
+$shadow-purple: 0 8px 24px rgba(147,51,234,.25);
+
+// ── Mixins ──
+@mixin flex-center {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+@mixin card-hover {
+  transition: transform .25s, box-shadow .25s;
+  &:hover {
+    transform: translateY(-4px);
+    box-shadow: $shadow-lg;
+  }
+}
+
+@mixin gradient-text($from, $to) {
+  background: linear-gradient(135deg, $from, $to);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+
+@mixin respond-to($bp) {
+  @if $bp == "sm" { @media (min-width: 640px) { @content; } }
+  @else if $bp == "md" { @media (min-width: 768px) { @content; } }
+  @else if $bp == "lg" { @media (min-width: 1024px) { @content; } }
+  @else if $bp == "xl" { @media (min-width: 1280px) { @content; } }
+}
+
+// ── Usage examples ──
+.hero-title {
+  font-family: $font-display;
+  font-weight: 800;
+  @include gradient-text($purple, $orange);
+
+  @include respond-to("md") {
+    font-size: 3.5rem;
+  }
+}
+
+.event-card-custom {
+  @include card-hover;
+  border-radius: $radius-xl;
+  background: $bg;
+  border: 1px solid $border;
+}
