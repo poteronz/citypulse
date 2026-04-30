@@ -1,5 +1,5 @@
-const sqlite3 = require("sqlite3").verbose();
 const path = require("path");
+const sqlite3 = require("sqlite3").verbose();
 
 const dbPath = path.join(__dirname, "citypulse.db");
 const db = new sqlite3.Database(dbPath);
@@ -82,24 +82,34 @@ db.serialize(() => {
   db.run("CREATE INDEX IF NOT EXISTS idx_events_date ON events(date)");
   db.run("CREATE INDEX IF NOT EXISTS idx_favorites_user ON favorites(user_id)");
   db.run("CREATE INDEX IF NOT EXISTS idx_tickets_user ON tickets(user_id)");
+  db.run("CREATE INDEX IF NOT EXISTS idx_tickets_event ON tickets(event_id)");
 });
 
 db.getAsync = (sql, params = []) =>
-  new Promise((res, rej) =>
-    db.get(sql, params, (err, row) => (err ? rej(err) : res(row)))
+  new Promise((resolve, reject) =>
+    db.get(sql, params, (error, row) => (error ? reject(error) : resolve(row)))
   );
 
 db.allAsync = (sql, params = []) =>
-  new Promise((res, rej) =>
-    db.all(sql, params, (err, rows) => (err ? rej(err) : res(rows)))
+  new Promise((resolve, reject) =>
+    db.all(sql, params, (error, rows) => (error ? reject(error) : resolve(rows)))
   );
 
 db.runAsync = (sql, params = []) =>
-  new Promise((res, rej) =>
-    db.run(sql, params, function (err) {
-      if (err) rej(err);
-      else res({ lastID: this.lastID, changes: this.changes });
+  new Promise((resolve, reject) =>
+    db.run(sql, params, function runCallback(error) {
+      if (error) {
+        reject(error);
+        return;
+      }
+
+      resolve({ lastID: this.lastID, changes: this.changes });
     })
+  );
+
+db.execAsync = (sql) =>
+  new Promise((resolve, reject) =>
+    db.exec(sql, (error) => (error ? reject(error) : resolve()))
   );
 
 module.exports = db;

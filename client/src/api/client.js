@@ -1,19 +1,34 @@
 import axios from "axios";
 
+const API_BASE_URL = import.meta.env.VITE_API_URL || "/api";
+const AUTH_ENDPOINTS = ["/auth/login", "/auth/register", "/auth/refresh"];
+
 const api = axios.create({
-  baseURL: import.meta.env.VITE_API_URL || "/api",
+  baseURL: API_BASE_URL,
   headers: { "Content-Type": "application/json" },
   withCredentials: true,
 });
 
 let accessToken = null;
 
-export function setAccessToken(token) { accessToken = token; }
-export function getAccessToken() { return accessToken; }
+function isAuthRequest(url = "") {
+  return AUTH_ENDPOINTS.some((endpoint) => url.includes(endpoint));
+}
+
+export function setAccessToken(token) {
+  accessToken = token;
+}
+
+export function getAccessToken() {
+  return accessToken;
+}
 
 api.interceptors.request.use((config) => {
-  if (accessToken) config.headers.Authorization = `Bearer ${accessToken}`;
-  return config;
+  const nextConfig = { ...config, headers: { ...(config.headers || {}) } };
+  if (accessToken) {
+    nextConfig.headers.Authorization = `Bearer ${accessToken}`;
+  }
+  return nextConfig;
 });
 
 let isRefreshing = false;
@@ -22,20 +37,29 @@ let refreshSubscribers = [];
 api.interceptors.response.use(
   (response) => response,
   async (error) => {
-    const originalRequest = error.config;
+    const originalRequest = error.config || {};
+    const requestUrl = String(originalRequest.url || "");
+
+    if (originalRequest.skipAuthRefresh || isAuthRequest(requestUrl)) {
+      return Promise.reject(error);
+    }
+
     if (error.response?.status === 401 && !originalRequest._retry) {
       originalRequest._retry = true;
+      originalRequest.headers = { ...(originalRequest.headers || {}) };
+
       if (!isRefreshing) {
         isRefreshing = true;
         try {
-          const { data } = await axios.post(
-            (import.meta.env.VITE_API_URL || "/api") + "/auth/refresh",
-            null, { withCredentials: true }
-          );
+          const { data } = await axios.post(`${API_BASE_URL}/auth/refresh`, null, {
+            withCredentials: true,
+          });
+
           accessToken = data.accessToken;
           isRefreshing = false;
-          refreshSubscribers.forEach(cb => cb(data.accessToken));
+          refreshSubscribers.forEach((callback) => callback(data.accessToken));
           refreshSubscribers = [];
+
           originalRequest.headers.Authorization = `Bearer ${data.accessToken}`;
           return api(originalRequest);
         } catch {
@@ -46,6 +70,7 @@ api.interceptors.response.use(
           return Promise.reject(error);
         }
       }
+
       return new Promise((resolve) => {
         refreshSubscribers.push((token) => {
           originalRequest.headers.Authorization = `Bearer ${token}`;
@@ -53,6 +78,7 @@ api.interceptors.response.use(
         });
       });
     }
+
     return Promise.reject(error);
   }
 );

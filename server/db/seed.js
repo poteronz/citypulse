@@ -262,11 +262,12 @@ async function seed() {
 
   // Demo user
   const hash = await bcrypt.hash("demo1234", 10);
-  await run(
+  const user = await run(
     "INSERT INTO users (name, email, password, phone, interests) VALUES (?,?,?,?,?)",
     ["Пётр Чапчахов", "demo@citypulse.ru", hash, "+7 (999) 123-45-67",
      '["музыка","искусство","технологии","еда"]']
   );
+  const userId = user.lastID;
 
   // Events
   const eventIds = [];
@@ -290,19 +291,19 @@ async function seed() {
       const rating = Math.floor(Math.random() * 2) + 4;
       const text = reviewTexts[Math.floor(Math.random() * reviewTexts.length)];
       await run("INSERT INTO reviews (event_id, user_id, rating, text) VALUES (?,?,?,?)",
-        [eid, 1, rating, text]);
+        [eid, userId, rating, text]);
     }
   }
 
   // Some favorites for demo user
-  await run("INSERT INTO favorites (user_id, event_id) VALUES (1, 1)");
-  await run("INSERT INTO favorites (user_id, event_id) VALUES (1, 3)");
-  await run("INSERT INTO favorites (user_id, event_id) VALUES (1, 4)");
+  await run("INSERT INTO favorites (user_id, event_id) VALUES (?,?)", [userId, eventIds[0]]);
+  await run("INSERT INTO favorites (user_id, event_id) VALUES (?,?)", [userId, eventIds[2]]);
+  await run("INSERT INTO favorites (user_id, event_id) VALUES (?,?)", [userId, eventIds[3]]);
 
   // A demo ticket
   await run(
     "INSERT INTO tickets (user_id, event_id, quantity, total_price, ticket_code) VALUES (?,?,?,?,?)",
-    [1, 2, 2, 2400, crypto.randomBytes(6).toString("hex").toUpperCase()]
+    [userId, eventIds[1], 2, 2400, crypto.randomBytes(6).toString("hex").toUpperCase()]
   );
 
   console.log(`✅ Seeded ${events.length} events, demo user, reviews, favorites, tickets`);

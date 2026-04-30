@@ -3,43 +3,69 @@ const db = require("../db");
 const { authRequired } = require("../middleware/auth");
 
 const router = express.Router();
+
+const FAVORITE_EVENT_FIELDS = `
+  e.id,
+  e.title,
+  e.category,
+  COALESCE(e.short_desc, substr(e.description, 1, 140)) as short_desc,
+  e.image,
+  e.date,
+  e.time,
+  e.venue,
+  e.price,
+  e.price_max,
+  e.total_tickets,
+  e.tickets_sold,
+  e.tags,
+  e.rating,
+  e.featured
+`;
+
 router.use(authRequired);
 
-// Toggle favorite
 router.post("/toggle", async (req, res) => {
-  const { event_id } = req.body;
-  if (!event_id) return res.status(400).json({ error: "event_id обязателен" });
+  const { event_id: eventId } = req.body;
+  if (!eventId) {
+    return res.status(400).json({ error: "event_id обязателен" });
+  }
 
   const existing = await db.getAsync(
-    "SELECT id FROM favorites WHERE user_id = ? AND event_id = ?", [req.userId, event_id]
+    "SELECT id FROM favorites WHERE user_id = ? AND event_id = ?",
+    [req.userId, eventId]
   );
 
   if (existing) {
     await db.runAsync("DELETE FROM favorites WHERE id = ?", [existing.id]);
-    res.json({ favorited: false });
-  } else {
-    await db.runAsync("INSERT INTO favorites (user_id, event_id) VALUES (?,?)", [req.userId, event_id]);
-    res.json({ favorited: true });
+    return res.json({ favorited: false });
   }
+
+  await db.runAsync("INSERT INTO favorites (user_id, event_id) VALUES (?,?)", [req.userId, eventId]);
+  res.json({ favorited: true });
 });
 
-// My favorites
 router.get("/my", async (req, res) => {
   const favorites = await db.allAsync(
-    `SELECT e.*, f.created_at as favorited_at FROM favorites f
-     JOIN events e ON f.event_id = e.id WHERE f.user_id = ?
+    `SELECT ${FAVORITE_EVENT_FIELDS}, f.created_at as favorited_at
+     FROM favorites f
+     JOIN events e ON f.event_id = e.id
+     WHERE f.user_id = ?
      ORDER BY f.created_at DESC`,
     [req.userId]
   );
-  res.json({ favorites: favorites.map(e => ({ ...e, tags: JSON.parse(e.tags || "[]") })) });
+
+  res.json({
+    favorites: favorites.map((event) => ({ ...event, tags: JSON.parse(event.tags || "[]") })),
+  });
 });
 
-// Check if event is favorited
 router.get("/check/:eventId", async (req, res) => {
-  const fav = await db.getAsync(
-    "SELECT id FROM favorites WHERE user_id = ? AND event_id = ?", [req.userId, req.params.eventId]
+  const favorite = await db.getAsync(
+    "SELECT id FROM favorites WHERE user_id = ? AND event_id = ?",
+    [req.userId, req.params.eventId]
   );
-  res.json({ favorited: !!fav });
+
+  res.json({ favorited: Boolean(favorite) });
 });
 
 module.exports = router;
